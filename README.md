@@ -10,7 +10,7 @@ A Docker Compose stack for local PHP development, preconfigured for plain PHP, L
 | `postgres` | `postgres:19` | PostgreSQL |
 | `redis` | `redis:8.12` | Redis |
 
-PHP extensions are switched on per project in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
+PHP extensions are chosen per project with a single line in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
 
 ## Requirements
 
@@ -25,7 +25,7 @@ PHP extensions are switched on per project in `.env` and installed with [install
    cp .env.example .env
    ```
 
-   Set `WEB_ROOT` to the folder holding your projects, and set the `PHP_EXT_*` switches you need to `true`.
+   Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)).
 
 2. **Generate the local certificate and SSH key**
 
@@ -56,6 +56,26 @@ Each virtual host serves a folder inside `WEB_ROOT`:
 | `homeland.local` | `html/` |
 | `laravel.homeland.local` | `laravel/public/` |
 | `symfony.homeland.local` | `symfony/public/` |
+
+## PHP extensions
+
+`PHP_EXTENSIONS` in `.env` lists the extensions installed in the `app` image:
+
+```dotenv
+PHP_EXTENSIONS="bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip"
+```
+
+| Group | Extensions |
+|---|---|
+| Enabled by default | `bcmath` `exif` `gd` `intl` `pcntl` `pdo_mysql` `pdo_pgsql` `redis` `zip` |
+| Common, optional | `apcu` `mysqli` `sockets` `xdebug` |
+| Other supported | `bz2` `calendar` `dba` `gettext` `gmp` `ldap` `pdo_dblib` `pdo_odbc` `pgsql` `shmop` `snmp` `soap` `sysvmsg` `sysvsem` `sysvshm` `tidy` `xsl` |
+
+Extensions built into PHP, such as `ctype`, `curl`, `dom`, `mbstring`, `opcache` and `pdo_sqlite`, are always available and need no entry. After changing the list, rebuild the image:
+
+```bash
+docker compose up -d --build app
+```
 
 ## HTTPS
 
@@ -99,7 +119,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 
 ## Xdebug
 
-Set `PHP_EXT_XDEBUG=true` in `.env` and rebuild the `app` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`.
+Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `app` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`.
 
 ## Git inside the container
 

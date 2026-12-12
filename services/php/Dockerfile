@@ -29,57 +29,13 @@ COPY xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 COPY --chmod=600 ssh/id_rsa.pub /root/.ssh/authorized_keys
 COPY supervisor/supervisor.conf /etc/supervisor/conf.d/supervisord.conf
 
-# --- PHP extensions, switched on in .env ----------------------------------- #
+# --- PHP extensions, listed in PHP_EXTENSIONS in .env ---------------------- #
 # install-php-extensions pulls in each extension's system libraries and
-# handles PECL extensions, so adding one here is a single line.
-ARG PHP_EXT_APCU=false
-ARG PHP_EXT_BCMATH=false
-ARG PHP_EXT_BZ2=false
-ARG PHP_EXT_CALENDAR=false
-ARG PHP_EXT_DBA=false
-ARG PHP_EXT_EXIF=false
-ARG PHP_EXT_GD=false
-ARG PHP_EXT_GETTEXT=false
-ARG PHP_EXT_GMP=false
-ARG PHP_EXT_INTL=false
-ARG PHP_EXT_LDAP=false
-ARG PHP_EXT_MYSQLI=false
-ARG PHP_EXT_PCNTL=false
-ARG PHP_EXT_PDO_DBLIB=false
-ARG PHP_EXT_PDO_MYSQL=false
-ARG PHP_EXT_PDO_ODBC=false
-ARG PHP_EXT_PDO_PGSQL=false
-ARG PHP_EXT_PGSQL=false
-ARG PHP_EXT_REDIS=false
-ARG PHP_EXT_SHMOP=false
-ARG PHP_EXT_SNMP=false
-ARG PHP_EXT_SOAP=false
-ARG PHP_EXT_SOCKETS=false
-ARG PHP_EXT_SYSVMSG=false
-ARG PHP_EXT_SYSVSEM=false
-ARG PHP_EXT_SYSVSHM=false
-ARG PHP_EXT_TIDY=false
-ARG PHP_EXT_XDEBUG=false
-ARG PHP_EXT_XSL=false
-ARG PHP_EXT_ZIP=false
+# handles PECL extensions. The supported list is documented in .env.example.
+ARG PHP_EXTENSIONS="bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip"
 
-RUN set -e; exts=""; \
-    for pair in \
-        apcu:$PHP_EXT_APCU bcmath:$PHP_EXT_BCMATH bz2:$PHP_EXT_BZ2 \
-        calendar:$PHP_EXT_CALENDAR dba:$PHP_EXT_DBA exif:$PHP_EXT_EXIF \
-        gd:$PHP_EXT_GD gettext:$PHP_EXT_GETTEXT gmp:$PHP_EXT_GMP \
-        intl:$PHP_EXT_INTL ldap:$PHP_EXT_LDAP mysqli:$PHP_EXT_MYSQLI \
-        pcntl:$PHP_EXT_PCNTL pdo_dblib:$PHP_EXT_PDO_DBLIB \
-        pdo_mysql:$PHP_EXT_PDO_MYSQL pdo_odbc:$PHP_EXT_PDO_ODBC \
-        pdo_pgsql:$PHP_EXT_PDO_PGSQL pgsql:$PHP_EXT_PGSQL redis:$PHP_EXT_REDIS \
-        shmop:$PHP_EXT_SHMOP snmp:$PHP_EXT_SNMP soap:$PHP_EXT_SOAP \
-        sockets:$PHP_EXT_SOCKETS sysvmsg:$PHP_EXT_SYSVMSG \
-        sysvsem:$PHP_EXT_SYSVSEM sysvshm:$PHP_EXT_SYSVSHM tidy:$PHP_EXT_TIDY \
-        xdebug:$PHP_EXT_XDEBUG xsl:$PHP_EXT_XSL zip:$PHP_EXT_ZIP; \
-    do \
-        if [ "${pair#*:}" = true ]; then exts="$exts ${pair%%:*}"; fi; \
-    done; \
-    if [ -n "$exts" ]; then install-php-extensions $exts; fi; \
+RUN set -e; \
+    if [ -n "$PHP_EXTENSIONS" ]; then install-php-extensions $PHP_EXTENSIONS; fi; \
     sed -i 's/^;catch_workers_output = yes/catch_workers_output = yes/' /usr/local/etc/php-fpm.d/www.conf; \
     sed -i 's/^;php_admin_flag\[log_errors\] = on/php_admin_flag[log_errors] = on/' /usr/local/etc/php-fpm.d/www.conf
 

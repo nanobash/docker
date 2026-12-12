@@ -12,36 +12,7 @@ services:
     app:
         build:
             args:
-                PHP_EXT_APCU: ${PHP_EXT_APCU:-false}
-                PHP_EXT_BCMATH: ${PHP_EXT_BCMATH:-false}
-                PHP_EXT_BZ2: ${PHP_EXT_BZ2:-false}
-                PHP_EXT_CALENDAR: ${PHP_EXT_CALENDAR:-false}
-                PHP_EXT_DBA: ${PHP_EXT_DBA:-false}
-                PHP_EXT_EXIF: ${PHP_EXT_EXIF:-false}
-                PHP_EXT_GD: ${PHP_EXT_GD:-false}
-                PHP_EXT_GETTEXT: ${PHP_EXT_GETTEXT:-false}
-                PHP_EXT_GMP: ${PHP_EXT_GMP:-false}
-                PHP_EXT_INTL: ${PHP_EXT_INTL:-false}
-                PHP_EXT_LDAP: ${PHP_EXT_LDAP:-false}
-                PHP_EXT_MYSQLI: ${PHP_EXT_MYSQLI:-false}
-                PHP_EXT_PCNTL: ${PHP_EXT_PCNTL:-false}
-                PHP_EXT_PDO_DBLIB: ${PHP_EXT_PDO_DBLIB:-false}
-                PHP_EXT_PDO_MYSQL: ${PHP_EXT_PDO_MYSQL:-false}
-                PHP_EXT_PDO_ODBC: ${PHP_EXT_PDO_ODBC:-false}
-                PHP_EXT_PDO_PGSQL: ${PHP_EXT_PDO_PGSQL:-false}
-                PHP_EXT_PGSQL: ${PHP_EXT_PGSQL:-false}
-                PHP_EXT_REDIS: ${PHP_EXT_REDIS:-false}
-                PHP_EXT_SHMOP: ${PHP_EXT_SHMOP:-false}
-                PHP_EXT_SNMP: ${PHP_EXT_SNMP:-false}
-                PHP_EXT_SOAP: ${PHP_EXT_SOAP:-false}
-                PHP_EXT_SOCKETS: ${PHP_EXT_SOCKETS:-false}
-                PHP_EXT_SYSVMSG: ${PHP_EXT_SYSVMSG:-false}
-                PHP_EXT_SYSVSEM: ${PHP_EXT_SYSVSEM:-false}
-                PHP_EXT_SYSVSHM: ${PHP_EXT_SYSVSHM:-false}
-                PHP_EXT_TIDY: ${PHP_EXT_TIDY:-false}
-                PHP_EXT_XDEBUG: ${PHP_EXT_XDEBUG:-false}
-                PHP_EXT_XSL: ${PHP_EXT_XSL:-false}
-                PHP_EXT_ZIP: ${PHP_EXT_ZIP:-false}
+                PHP_EXTENSIONS: ${PHP_EXTENSIONS:-bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip}
             context: ./services/php
         depends_on:
             mysql:
