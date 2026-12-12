@@ -1,8 +1,8 @@
 FROM nginx:1.30
 
-LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
-
-LABEL DESCRIPTION="Runs Nginx web server for vanilla PHP, Symfony and Laravel frameworks"
+LABEL org.opencontainers.image.authors="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
+LABEL org.opencontainers.image.description="Nginx web server with virtual hosts for plain PHP, Laravel and Symfony"
+LABEL org.opencontainers.image.source="https://github.com/nanobash/docker"
 
 COPY nginx.conf /etc/nginx/nginx.conf
 
@@ -14,13 +14,5 @@ COPY sites/${NGINX_DEFAULT} /etc/nginx/conf.d/${NGINX_DEFAULT}
 COPY sites/${NGINX_LARAVEL} /etc/nginx/conf.d/${NGINX_LARAVEL}
 COPY sites/${NGINX_SYMFONY} /etc/nginx/conf.d/${NGINX_SYMFONY}
 
-RUN set -x && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends less && \
-    rm -rf /var/lib/apt/lists/*
-
-ENTRYPOINT ["nginx"]
-
-CMD ["-g", "daemon off;"]
-
-EXPOSE 80 443
+# ENTRYPOINT and CMD come from the base image, which exposes port 80.
+EXPOSE 443

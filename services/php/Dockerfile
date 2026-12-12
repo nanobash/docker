@@ -1,8 +1,8 @@
 FROM php:8.5-fpm
 
-LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
-
-LABEL DESCRIPTION="Runs PHP version php:8.5-fpm preconfigured by .env variables"
+LABEL org.opencontainers.image.authors="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
+LABEL org.opencontainers.image.description="PHP-FPM 8.5 with Composer, Symfony CLI, Node.js and the PHP extensions listed in .env"
+LABEL org.opencontainers.image.source="https://github.com/nanobash/docker"
 
 # --- Base packages --------------------------------------------------------- #
 RUN set -x && \

@@ -1,8 +1,8 @@
 FROM redis:8.12
 
-LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
-
-LABEL DESCRIPTION="Redis 8 key-value store"
+LABEL org.opencontainers.image.authors="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
+LABEL org.opencontainers.image.description="Redis 8 key-value store"
+LABEL org.opencontainers.image.source="https://github.com/nanobash/docker"
 
 COPY redis.conf /usr/local/etc/redis/redis.conf
 
