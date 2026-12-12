@@ -63,7 +63,7 @@ services:
             timeout: 5s
             retries: 20
             start_period: 30s
-        image: mysql:9.7
+        image: mysql:26.10
         ports:
             - "127.0.0.1:${DOCKER_MYSQL_PORT:-3306}:3306"
         restart: unless-stopped
