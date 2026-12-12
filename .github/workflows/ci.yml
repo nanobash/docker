@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  # Every commit on every branch.
+  push:
+    branches: ["**"]
+  # Pull requests from forks; same-repository PRs are already covered by push.
+  pull_request:
+  # Weekly run catches breakage from upstream image and tool updates.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    # Skip PR runs from this repository: the push run already tests that commit.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate docker-compose.yaml
+        run: docker compose config --quiet
+
+      - name: ShellCheck
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable bin/*.sh
+
+  smoke-test:
+    name: Smoke test (${{ matrix.extensions }} extensions)
+    runs-on: ubuntu-latest
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        extensions: [default, all]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install mkcert
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkcert
+
+      - name: Generate certificate and SSH key
+        run: ./bin/setup.sh
+
+      - name: Build, start and check the stack
+        run: ./bin/smoke-test.sh ${{ matrix.extensions == 'all' && '--all-extensions' || '' }}
