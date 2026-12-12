@@ -140,7 +140,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 ./bin/smoke-test.sh --all-extensions   # every supported extension
 ```
 
-It needs `./bin/setup.sh` to have run, and ports 80, 443, 3306, 5432 and 6379 to be free, so stop your own stack first.
+It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432 and 16379), so your own stack can keep running.
 
 [GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly.
 
