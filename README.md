@@ -31,13 +31,13 @@ PHP extensions are chosen per project with a single line in `.env` and installed
 
    Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)).
 
-2. **Generate the local certificate and SSH key**
+2. **Generate the local certificate**
 
    ```bash
    ./bin/setup.sh
    ```
 
-   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA, plus an SSH key for the `nanobash-php-1` container. Both are git-ignored and stay on your machine.
+   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA. It is git-ignored and stays on your machine.
 
 3. **Add the hostnames**
 
@@ -105,11 +105,16 @@ docker compose down                 # stop (data volumes are kept)
 docker compose build --pull         # rebuild with the latest patch releases
 ```
 
-SSH is also available for IDE remote interpreters, from your machine only:
+## Using the PHP container from your IDE
 
-```bash
-ssh -i services/php/ssh/id_rsa -p 2222 root@127.0.0.1
-```
+IDEs can run PHP, Composer and tests inside the `php` service directly, with no SSH. In PhpStorm:
+
+1. Open **Settings → PHP**, click **…** next to **CLI Interpreter**, then **+ → From Docker, Vagrant, VM, WSL, Remote…**
+2. Choose **Docker Compose**, select this repository's `docker-compose.yaml` and the `php` service.
+3. Under **Lifecycle**, choose **Connect to existing container**, so the IDE uses your running stack.
+4. Set the path mapping from your projects folder (`WEB_ROOT`) to `/var/www`.
+
+PHPUnit, Composer and run configurations then execute in `nanobash-php-1`, and with Xdebug installed you can debug them as well.
 
 ## Connecting to the databases
 
@@ -129,20 +134,19 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 - PHP connecting to MySQL, PostgreSQL and Redis
 - the nginx configuration, with no warnings
 - every PHP extension in the list being loaded
-- SSH login with the generated key
 
 ```bash
 ./bin/smoke-test.sh                    # default PHP_EXTENSIONS
 ./bin/smoke-test.sh --all-extensions   # every supported extension
 ```
 
-It needs `./bin/setup.sh` to have run, and ports 80, 443, 2222, 3306, 5432 and 6379 to be free, so stop your own stack first.
+It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432 and 16379), so your own stack can keep running.
 
 [GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly.
 
 ## Xdebug
 
-Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `php` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`.
+Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `php` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`. To debug web requests in PhpStorm, add a server under **Settings → PHP → Servers** named after the host (for example `homeland.local`) and map your projects folder to `/var/www`.
 
 ## Git inside the container
 

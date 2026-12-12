@@ -6,8 +6,9 @@
 # Usage:  ./bin/smoke-test.sh                    default PHP_EXTENSIONS from .env.example
 #         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
 #
-# Requires ./bin/setup.sh to have run (TLS certificate and SSH key), and ports
-# 80, 443, 2222, 3306, 5432 and 6379 to be free.
+# Requires ./bin/setup.sh to have run (TLS certificate). The test stack uses
+# its own host ports (18080, 18443, 13306, 15432, 16379), so it does not clash
+# with your own stack or anything else listening on the standard ports.
 
 set -euo pipefail
 
@@ -15,6 +16,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_EXAMPLE="$ROOT/.env.example"
 PROJECT="nanobash-smoke"
 HOST="homeland.local"
+HTTP_PORT=18080
+HTTPS_PORT=18443
 
 # --- Which extensions to install ------------------------------------------- #
 default_extensions() {
@@ -36,9 +39,8 @@ case "${1:-}" in
 esac
 [[ -n "$EXTENSIONS" ]] || { echo "Could not read extensions from .env.example" >&2; exit 2; }
 
-for file in services/nginx/certs/homeland.local.crt services/php/ssh/id_rsa; do
-    [[ -f "$ROOT/$file" ]] || { echo "Missing $file: run ./bin/setup.sh first" >&2; exit 2; }
-done
+[[ -f "$ROOT/services/nginx/certs/homeland.local.crt" ]] ||
+    { echo "Missing TLS certificate: run ./bin/setup.sh first" >&2; exit 2; }
 CA="$(mkcert -CAROOT)/rootCA.pem"
 
 # --- Isolated test setup --------------------------------------------------- #
@@ -63,6 +65,11 @@ WEB_ROOT=$WORK/webroot
 DOCKER_NGINX_DEFAULT=ssl.default.conf
 DOCKER_NGINX_LARAVEL=ssl.laravel.conf
 DOCKER_NGINX_SYMFONY=ssl.symfony.conf
+DOCKER_NGINX_HTTP_PORT=$HTTP_PORT
+DOCKER_NGINX_HTTPS_PORT=$HTTPS_PORT
+DOCKER_MYSQL_PORT=13306
+DOCKER_POSTGRES_PORT=15432
+DOCKER_REDIS_PORT=16379
 PHP_EXTENSIONS="$EXTENSIONS"
 EOF
 
@@ -94,11 +101,11 @@ echo "Checks:"
 # php-fpm needs a moment after its container starts.
 body=""
 for _ in $(seq 1 30); do
-    body="$(curl -fsS --cacert "$CA" --resolve "$HOST:443:127.0.0.1" "https://$HOST/" 2>/dev/null)" && break
+    body="$(curl -fsS --cacert "$CA" --resolve "$HOST:$HTTPS_PORT:127.0.0.1" "https://$HOST:$HTTPS_PORT/" 2>/dev/null)" && break
     sleep 2
 done
 if [[ -z "$body" ]]; then
-    fail "no response from https://$HOST/"
+    fail "no response from https://$HOST:$HTTPS_PORT/"
 else
     pass "HTTPS with the mkcert certificate"
     while read -r state name version; do
@@ -106,10 +113,10 @@ else
     done <<< "$body"
 fi
 
-redirect="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$HOST:80:127.0.0.1" "http://$HOST/")"
+redirect="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$HOST:$HTTP_PORT:127.0.0.1" "http://$HOST:$HTTP_PORT/")"
 if [[ "$redirect" == "301 https://$HOST/" ]]; then pass "HTTP redirects to HTTPS"; else fail "HTTP redirect: $redirect"; fi
 
-http_version="$(curl -s -o /dev/null -w '%{http_version}' --cacert "$CA" --resolve "$HOST:443:127.0.0.1" "https://$HOST/")"
+http_version="$(curl -s -o /dev/null -w '%{http_version}' --cacert "$CA" --resolve "$HOST:$HTTPS_PORT:127.0.0.1" "https://$HOST:$HTTPS_PORT/")"
 if [[ "$http_version" == 2 ]]; then pass "HTTP/2"; else fail "HTTP version: $http_version"; fi
 
 nginx_test="$(compose exec -T nginx nginx -t 2>&1)" || true
@@ -126,13 +133,6 @@ for ext in $EXTENSIONS; do
 done
 count="$(wc -w <<< "$EXTENSIONS" | tr -d ' ')"
 if [[ -z "$missing" ]]; then pass "all $count PHP extensions loaded"; else fail "PHP extensions not loaded:$missing"; fi
-
-if ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
-       -i "$ROOT/services/php/ssh/id_rsa" -p 2222 root@127.0.0.1 true 2>/dev/null; then
-    pass "SSH login with the generated key"
-else
-    fail "SSH login on 127.0.0.1:2222"
-fi
 
 if [[ $FAILED -ne 0 ]]; then
     echo "Smoke test failed."

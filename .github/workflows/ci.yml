@@ -47,7 +47,7 @@ jobs:
       - name: Install mkcert
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkcert
 
-      - name: Generate certificate and SSH key
+      - name: Generate TLS certificate
         run: ./bin/setup.sh
 
       - name: Build, start and check the stack
