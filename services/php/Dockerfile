@@ -3,6 +3,7 @@ FROM mlocati/php-extension-installer:2 AS php-extension-installer
 FROM composer:2 AS composer
 FROM ghcr.io/symfony-cli/symfony-cli:v5 AS symfony-cli
 FROM node:26-trixie-slim AS node
+FROM axllent/mailpit:v1.35 AS mailpit
 
 FROM php:8.5-fpm
 
@@ -22,6 +23,7 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=symfony-cli /usr/local/bin/symfony /usr/local/bin/symfony
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=mailpit /mailpit /usr/local/bin/mailpit
 
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
@@ -33,6 +35,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
 RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 
 COPY xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+COPY mailpit.ini /usr/local/etc/php/conf.d/mailpit.ini
 
 # --- PHP extensions, listed in PHP_EXTENSIONS in .env ---------------------- #
 # install-php-extensions pulls in each extension's system libraries and
