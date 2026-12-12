@@ -40,10 +40,6 @@ services:
 
     nginx:
         build:
-            args:
-                NGINX_DEFAULT: ${DOCKER_NGINX_DEFAULT:-default.conf}
-                NGINX_LARAVEL: ${DOCKER_NGINX_LARAVEL:-laravel.conf}
-                NGINX_SYMFONY: ${DOCKER_NGINX_SYMFONY:-symfony.conf}
             context: ./services/nginx
         depends_on:
             php:

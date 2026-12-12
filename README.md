@@ -47,7 +47,7 @@ PHP extensions are chosen per project with a single line in `.env` and installed
    ./bin/setup.sh
    ```
 
-   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA. It is git-ignored and stays on your machine.
+   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA. It is git-ignored and stays on your machine. nginx needs it to start.
 
 4. **Add the hostnames**
 
@@ -61,7 +61,7 @@ PHP extensions are chosen per project with a single line in `.env` and installed
    docker compose up -d --build
    ```
 
-   Open http://homeland.local. To serve the sites over HTTPS, see [HTTPS](#https).
+   Open https://homeland.local.
 
 ## Project layout
 
@@ -95,16 +95,12 @@ docker compose up -d --build php
 
 ## HTTPS
 
-Each host has an HTTP config and an HTTPS config in `services/nginx/sites/`. To serve a host over HTTPS (with HTTP redirecting to it), select the `ssl.` variant in `.env` and rebuild nginx:
+Every site is served over HTTPS with HTTP/2, using the certificate from `./bin/setup.sh`. Plain HTTP requests are redirected to HTTPS. Each site has one config in `services/nginx/sites/`; the certificate and the redirect are set once in `services/nginx/nginx.conf`.
 
-```dotenv
-DOCKER_NGINX_DEFAULT=ssl.default.conf
-DOCKER_NGINX_LARAVEL=ssl.laravel.conf
-DOCKER_NGINX_SYMFONY=ssl.symfony.conf
-```
+`./bin/setup.sh` also adds mkcert's local CA to your system and browser trust stores, so browsers trust the certificate without warnings. To create a new certificate, for example after it expires, run `./bin/setup.sh --force` and restart nginx:
 
 ```bash
-docker compose up -d --build nginx
+docker compose restart nginx
 ```
 
 ## Everyday commands
