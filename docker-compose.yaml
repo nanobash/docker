@@ -11,6 +11,8 @@ services:
         build:
             args:
                 PHP_EXTENSIONS: ${PHP_EXTENSIONS:-bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip}
+                USER_ID: ${USER_ID:-1000}
+                GROUP_ID: ${GROUP_ID:-1000}
             context: ./services/php
         depends_on:
             mysql:
@@ -18,6 +20,8 @@ services:
             postgres:
                 condition: service_healthy
             redis:
+                condition: service_healthy
+            mailpit:
                 condition: service_healthy
         environment:
             # Identity for git commits made inside the container (set in .env)
@@ -95,4 +99,12 @@ services:
         image: redis:8.12
         ports:
             - "127.0.0.1:${DOCKER_REDIS_PORT:-6379}:6379"
+        restart: unless-stopped
+
+    mailpit:
+        # Catches all mail sent by the apps; the image has its own healthcheck
+        image: axllent/mailpit:v1.35
+        ports:
+            - "127.0.0.1:${DOCKER_MAILPIT_UI_PORT:-8025}:8025"
+            - "127.0.0.1:${DOCKER_MAILPIT_SMTP_PORT:-1025}:1025"
         restart: unless-stopped

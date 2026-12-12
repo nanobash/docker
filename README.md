@@ -11,8 +11,9 @@ A Docker Compose stack for local PHP development, preconfigured for plain PHP, L
 | `mysql` | `nanobash-mysql-1` | `mysql:9.7` | MySQL (LTS) |
 | `postgres` | `nanobash-postgres-1` | `postgres:19` | PostgreSQL |
 | `redis` | `nanobash-redis-1` | `redis:8.12` | Redis |
+| `mailpit` | `nanobash-mailpit-1` | `axllent/mailpit:v1.35` | Catches mail sent by your apps, with a web inbox |
 
-The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_default`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`).
+The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_default`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`, `mailpit`).
 
 PHP extensions are chosen per project with a single line in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
 
@@ -29,7 +30,7 @@ PHP extensions are chosen per project with a single line in `.env` and installed
    cp .env.example .env
    ```
 
-   Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)).
+   Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)). On Linux, also set `USER_ID` and `GROUP_ID` to the output of `id -u` and `id -g` (see [File ownership](#file-ownership)).
 
 2. **Create the projects folder**
 
@@ -93,6 +94,8 @@ After changing the list, rebuild the image:
 docker compose up -d --build php
 ```
 
+PHP runs with its bundled development `php.ini` (`php.ini-development`), which reports and logs all errors.
+
 ## HTTPS
 
 Every site is served over HTTPS with HTTP/2, using the certificate from `./bin/setup.sh`. Plain HTTP requests are redirected to HTTPS. Each site has one config in `services/nginx/sites/`; the certificate and the redirect are set once in `services/nginx/nginx.conf`.
@@ -138,6 +141,8 @@ PHPUnit, Composer and run configurations then execute in `nanobash-php-1`, and w
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5432` | `postgres` / `postgres` |
 | Redis | `redis:6379` | `127.0.0.1:6379` | no password |
 
+| Mailpit (SMTP) | `mailpit:1025` | `127.0.0.1:1025` | none |
+
 Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live in the named volumes `nanobash_mysql` and `nanobash_postgres` and survive `docker compose down`; `docker compose down -v` deletes them.
 
 ## Smoke test
@@ -146,7 +151,10 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 
 - HTTPS with the mkcert certificate, the redirect from HTTP and HTTP/2
 - PHP connecting to MySQL, PostgreSQL and Redis
+- the Laravel and Symfony hosts routing requests through their front controller
+- PHP's `mail()` arriving in Mailpit
 - the nginx configuration, with no warnings
+- the development `php.ini` and the configured `www-data` user ID
 - every PHP extension in the list being loaded
 
 ```bash
@@ -154,13 +162,39 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 ./bin/smoke-test.sh --all-extensions   # every supported extension
 ```
 
-It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432 and 16379), so your own stack can keep running.
+It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432, 16379, 18025 and 11025), so your own stack can keep running.
 
 [GitHub Actions](.github/workflows/ci.yaml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly. [Dependabot](.github/dependabot.yaml) checks weekly for new versions of the actions and images and opens a pull request for each, which CI then tests.
+
+## Mail with Mailpit
+
+Mailpit accepts every email the apps send and shows it in a web inbox at http://localhost:8025, instead of delivering it. Nothing reaches real recipients.
+
+- PHP's `mail()` goes to Mailpit with no setup (see `services/php/mailpit.ini`).
+- Laravel: set `MAIL_MAILER=smtp`, `MAIL_HOST=mailpit` and `MAIL_PORT=1025` in the project's `.env`.
+- Symfony: set `MAILER_DSN=smtp://mailpit:1025` in the project's `.env`.
+
+The inbox and SMTP ports are set with `DOCKER_MAILPIT_UI_PORT` and `DOCKER_MAILPIT_SMTP_PORT` in `.env`.
 
 ## Xdebug
 
 Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `php` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`. To debug web requests in PhpStorm, add a server under **Settings → PHP → Servers** named after the host (for example `homeland.local`) and map your projects folder to `/var/www`.
+
+## File ownership
+
+PHP-FPM handles web requests as the `www-data` user. Its user and group ID come from `USER_ID` and `GROUP_ID` in `.env` (default 1000), so files your app writes, such as caches, logs and uploads, belong to you on the host. On Linux, set them to the output of `id -u` and `id -g`, then rebuild:
+
+```bash
+docker compose up -d --build php
+```
+
+`docker compose exec php` runs commands as root. To create files as your own user instead, for example with Composer or npm, run them as `www-data`:
+
+```bash
+docker compose exec --user www-data php composer install
+```
+
+Docker Desktop on macOS and Windows maps file ownership itself, so the defaults work there.
 
 ## Git inside the container
 

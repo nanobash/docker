@@ -7,8 +7,8 @@
 #         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
 #
 # Requires ./bin/setup.sh to have run (TLS certificate). The test stack uses
-# its own host ports (18080, 18443, 13306, 15432, 16379), so it does not clash
-# with your own stack or anything else listening on the standard ports.
+# its own host ports (18080, 18443, 13306, 15432, 16379, 18025, 11025), so it
+# does not clash with your own stack or anything else on the standard ports.
 
 set -euo pipefail
 
@@ -18,6 +18,9 @@ PROJECT="nanobash-smoke"
 HOST="homeland.local"
 HTTP_PORT=18080
 HTTPS_PORT=18443
+MAILPIT_UI_PORT=18025
+# A non-default ID, so the USER_ID build argument is exercised
+TEST_USER_ID=1234
 
 # --- Which extensions to install ------------------------------------------- #
 default_extensions() {
@@ -45,7 +48,10 @@ CA="$(mkcert -CAROOT)/rootCA.pem"
 
 # --- Isolated test setup --------------------------------------------------- #
 WORK="$(mktemp -d)"
-mkdir -p "$WORK/webroot/html"
+mkdir -p "$WORK/webroot/html" "$WORK/webroot/laravel/public" "$WORK/webroot/symfony/public"
+for app in laravel symfony; do
+    echo "<?php echo '$app front controller ', \$_SERVER['REQUEST_URI'];" > "$WORK/webroot/$app/public/index.php"
+done
 
 cat > "$WORK/webroot/html/index.php" <<'PHP'
 <?php
@@ -58,6 +64,7 @@ $check('php', fn () => PHP_VERSION);
 $check('mysql', fn () => (new PDO('mysql:host=mysql', 'root', 'root'))->query('select version()')->fetchColumn());
 $check('postgres', fn () => (new PDO('pgsql:host=postgres', 'postgres', 'postgres'))->query('show server_version')->fetchColumn());
 $check('redis', function () { $r = new Redis(); $r->connect('redis'); return $r->info()['redis_version']; });
+$check('mail()', fn () => mail('smoke@example.com', 'Smoke test', 'Hello from the smoke test') ? 'accepted' : throw new RuntimeException('mail() returned false'));
 PHP
 
 cat > "$WORK/.env" <<EOF
@@ -67,6 +74,10 @@ DOCKER_NGINX_HTTPS_PORT=$HTTPS_PORT
 DOCKER_MYSQL_PORT=13306
 DOCKER_POSTGRES_PORT=15432
 DOCKER_REDIS_PORT=16379
+DOCKER_MAILPIT_UI_PORT=$MAILPIT_UI_PORT
+DOCKER_MAILPIT_SMTP_PORT=11025
+USER_ID=$TEST_USER_ID
+GROUP_ID=$TEST_USER_ID
 PHP_EXTENSIONS="$EXTENSIONS"
 EOF
 
@@ -82,8 +93,9 @@ cleanup() {
         echo "--- Container logs ---"
         compose logs --tail 40 || true
     fi
-    # --rmi local removes the images this project built (php, nginx, redis);
-    # the shared mysql and postgres images and Docker's build cache stay.
+    # --rmi local removes the images this project built (php, nginx); the
+    # downloaded mysql, postgres, redis and mailpit images and the build cache
+    # stay.
     compose down -v --rmi local --remove-orphans >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
@@ -112,6 +124,19 @@ else
     done <<< "$body"
 fi
 
+for app in laravel symfony; do
+    app_host="$app.$HOST"
+    app_body="$(curl -s --cacert "$CA" --resolve "$app_host:$HTTPS_PORT:127.0.0.1" "https://$app_host:$HTTPS_PORT/some/route")"
+    if [[ "$app_body" == "$app front controller /some/route" ]]; then
+        pass "$app_host routes through its front controller"
+    else
+        fail "$app_host /some/route: $app_body"
+    fi
+done
+
+subject="$(curl -s "http://127.0.0.1:$MAILPIT_UI_PORT/api/v1/messages" | grep -o '"Subject":"[^"]*"' | head -1)"
+if [[ "$subject" == '"Subject":"Smoke test"' ]]; then pass "Mailpit received the mail"; else fail "Mailpit inbox: ${subject:-empty}"; fi
+
 redirect="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$HOST:$HTTP_PORT:127.0.0.1" "http://$HOST:$HTTP_PORT/")"
 if [[ "$redirect" == "301 https://$HOST/" ]]; then pass "HTTP redirects to HTTPS"; else fail "HTTP redirect: $redirect"; fi
 
@@ -124,6 +149,12 @@ if grep -q 'test is successful' <<< "$nginx_test" && ! grep -qi 'warn' <<< "$ngi
 else
     fail "nginx config: $nginx_test"
 fi
+
+php_ini="$(compose exec -T php php -r 'echo php_ini_loaded_file(), " ", error_reporting() === E_ALL ? "E_ALL" : error_reporting();')"
+if [[ "$php_ini" == "/usr/local/etc/php/php.ini E_ALL" ]]; then pass "development php.ini"; else fail "php.ini: $php_ini"; fi
+
+user_id="$(compose exec -T php id -u www-data)"
+if [[ "$user_id" == "$TEST_USER_ID" ]]; then pass "www-data has USER_ID $TEST_USER_ID"; else fail "www-data UID: $user_id"; fi
 
 modules="$(compose exec -T php php -m)"
 missing=""
