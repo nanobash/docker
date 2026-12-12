@@ -11,6 +11,8 @@ services:
         build:
             args:
                 PHP_EXTENSIONS: ${PHP_EXTENSIONS:-bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip}
+                USER_ID: ${USER_ID:-1000}
+                GROUP_ID: ${GROUP_ID:-1000}
             context: ./services/php
         depends_on:
             mysql:

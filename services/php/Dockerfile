@@ -44,7 +44,11 @@ RUN set -e; \
     sed -i 's/^;catch_workers_output = yes/catch_workers_output = yes/' /usr/local/etc/php-fpm.d/www.conf; \
     sed -i 's/^;php_admin_flag\[log_errors\] = on/php_admin_flag[log_errors] = on/' /usr/local/etc/php-fpm.d/www.conf
 
-RUN usermod -u 1000 www-data && \
-    groupmod -g 1000 www-data
+# Match www-data to your user, so files created in the container belong to
+# you on the host. -o allows an ID that is already taken (macOS uses group 20).
+ARG USER_ID=1000
+ARG GROUP_ID=1000
+RUN groupmod -o -g "$GROUP_ID" www-data && \
+    usermod -o -u "$USER_ID" -g "$GROUP_ID" www-data
 
 # CMD and EXPOSE come from the base image: php-fpm in the foreground on port 9000.
