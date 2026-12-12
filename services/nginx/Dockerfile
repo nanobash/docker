@@ -6,9 +6,6 @@ LABEL DESCRIPTION="Runs Nginx web server for vanilla PHP, Symfony and Laravel fr
 
 COPY nginx.conf /etc/nginx/nginx.conf
 
-COPY certs/homeland.local.crt /etc/nginx/certs/homeland.local.crt
-COPY certs/homeland.local.key /etc/nginx/certs/homeland.local.key
-
 ARG NGINX_DEFAULT=default.conf
 ARG NGINX_SYMFONY=symfony.conf
 ARG NGINX_LARAVEL=laravel.conf
