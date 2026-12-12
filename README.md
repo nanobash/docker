@@ -12,7 +12,7 @@ A Docker Compose stack for local PHP development, preconfigured for plain PHP, L
 | `postgres` | `nanobash-postgres-1` | `postgres:19` | PostgreSQL |
 | `redis` | `nanobash-redis-1` | `redis:8.12` | Redis |
 
-The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_projectX`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`).
+The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_default`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`).
 
 PHP extensions are chosen per project with a single line in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
 
