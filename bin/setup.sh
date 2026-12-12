@@ -4,7 +4,7 @@
 # and must never be committed:
 #
 #   services/nginx/certs/homeland.local.{crt,key}  TLS cert, signed by mkcert's local CA
-#   services/php/ssh/id_rsa{,.pub}                  SSH key for the app container (port 2222)
+#   services/php/ssh/id_rsa{,.pub}                  SSH key for the nanobash-php-1 container (port 2222)
 #
 # Usage:  ./bin/setup.sh            create whatever is missing
 #         ./bin/setup.sh --force    regenerate everything
@@ -21,11 +21,11 @@ DOMAINS=(homeland.local "*.homeland.local")
 FORCE=false
 [[ "${1:-}" == "--force" ]] && FORCE=true
 
-# --- SSH key for the app container ----------------------------------------- #
+# --- SSH key for the nanobash-php-1 container ------------------------------ #
 if $FORCE || [[ ! -f "$SSH_DIR/id_rsa" ]]; then
     rm -f "$SSH_DIR/id_rsa" "$SSH_DIR/id_rsa.pub"
-    ssh-keygen -q -t rsa -b 4096 -N "" -C "docker-app-container" -f "$SSH_DIR/id_rsa"
-    echo "SSH key created. Rebuild the app image: docker compose build app"
+    ssh-keygen -q -t rsa -b 4096 -N "" -C "nanobash-php-container" -f "$SSH_DIR/id_rsa"
+    echo "SSH key created. Rebuild the nanobash-php image: docker compose build php"
 else
     echo "SSH key exists, skipping (use --force to regenerate)"
 fi

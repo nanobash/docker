@@ -2,13 +2,15 @@
 
 A Docker Compose stack for local PHP development, preconfigured for plain PHP, Laravel and Symfony projects, with HTTPS out of the box.
 
-| Service | Image | Purpose |
-|---|---|---|
-| `app` | `php:8.5-fpm` | PHP-FPM with Composer, Symfony CLI, Node.js 26 and Yarn |
-| `nginx` | `nginx:1.30` | Web server with virtual hosts for PHP, Laravel and Symfony |
-| `mysql` | `mysql:9.7` | MySQL (LTS) |
-| `postgres` | `postgres:19` | PostgreSQL |
-| `redis` | `redis:8.12` | Redis |
+| Service | Container | Image | Purpose |
+|---|---|---|---|
+| `php` | `nanobash-php-1` | `php:8.5-fpm` | PHP-FPM with Composer, Symfony CLI, Node.js 26 and Yarn |
+| `nginx` | `nanobash-nginx-1` | `nginx:1.30` | Web server with virtual hosts for PHP, Laravel and Symfony |
+| `mysql` | `nanobash-mysql-1` | `mysql:9.7` | MySQL (LTS) |
+| `postgres` | `nanobash-postgres-1` | `postgres:19` | PostgreSQL |
+| `redis` | `nanobash-redis-1` | `redis:8.12` | Redis |
+
+The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_projectX`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`).
 
 PHP extensions are chosen per project with a single line in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
 
@@ -33,7 +35,7 @@ PHP extensions are chosen per project with a single line in `.env` and installed
    ./bin/setup.sh
    ```
 
-   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA, plus an SSH key for the `app` container. Both are git-ignored and stay on your machine.
+   This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA, plus an SSH key for the `nanobash-php-1` container. Both are git-ignored and stay on your machine.
 
 3. **Add the hostnames**
 
@@ -59,7 +61,7 @@ Each virtual host serves a folder inside `WEB_ROOT`:
 
 ## PHP extensions
 
-`PHP_EXTENSIONS` in `.env` lists the extensions installed in the `app` image:
+`PHP_EXTENSIONS` in `.env` lists the extensions installed in the `nanobash-php` image:
 
 ```dotenv
 PHP_EXTENSIONS="bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip"
@@ -74,7 +76,7 @@ PHP_EXTENSIONS="bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip"
 After changing the list, rebuild the image:
 
 ```bash
-docker compose up -d --build app
+docker compose up -d --build php
 ```
 
 ## HTTPS
@@ -94,8 +96,8 @@ docker compose up -d --build nginx
 ## Everyday commands
 
 ```bash
-docker compose exec app bash        # shell in the PHP container
-docker compose exec app composer install
+docker compose exec php bash        # shell in the PHP container
+docker compose exec php composer install
 docker compose logs -f nginx        # follow a service's logs
 docker compose down                 # stop (data volumes are kept)
 docker compose build --pull         # rebuild with the latest patch releases
@@ -109,18 +111,18 @@ ssh -i services/php/ssh/id_rsa -p 2222 root@127.0.0.1
 
 ## Connecting to the databases
 
-| Service | From the `app` container | From your machine | Default credentials |
+| Service | From the `nanobash-php-1` container | From your machine | Default credentials |
 |---|---|---|---|
 | MySQL | `mysql:3306` | `127.0.0.1:3306` | `root` / `root` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5432` | `postgres` / `postgres` |
 | Redis | `redis:6379` | `127.0.0.1:6379` | no password |
 
-Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live in named volumes and survive `docker compose down`; `docker compose down -v` deletes them.
+Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live in the named volumes `nanobash_mysql` and `nanobash_postgres` and survive `docker compose down`; `docker compose down -v` deletes them.
 
 ## Xdebug
 
-Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `app` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`.
+Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `php` service. Xdebug connects to your IDE at `host.docker.internal:9003` with the IDE key `PHPSTORM`; see `services/php/xdebug.ini`.
 
 ## Git inside the container
 
-Commits made inside `app` use `GIT_USER_NAME` and `GIT_USER_EMAIL` from `.env`, so no personal identity is baked into the image.
+Commits made inside `nanobash-php-1` use `GIT_USER_NAME` and `GIT_USER_EMAIL` from `.env`, so no personal identity is baked into the image.
