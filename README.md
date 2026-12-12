@@ -71,7 +71,7 @@ PHP_EXTENSIONS="bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip"
 | Common, optional | `apcu` `mysqli` `sockets` `xdebug` |
 | Other supported | `bz2` `calendar` `dba` `gettext` `gmp` `ldap` `pdo_dblib` `pdo_odbc` `pgsql` `shmop` `snmp` `soap` `sysvmsg` `sysvsem` `sysvshm` `tidy` `xsl` |
 
-Extensions built into PHP, such as `ctype`, `curl`, `dom`, `mbstring`, `opcache` and `pdo_sqlite`, are always available and need no entry. After changing the list, rebuild the image:
+After changing the list, rebuild the image:
 
 ```bash
 docker compose up -d --build app
