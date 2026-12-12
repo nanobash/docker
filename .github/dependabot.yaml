@@ -9,6 +9,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    commit-message:
+      prefix: ci
 
   # FROM lines in the Dockerfiles, including the PHP image's tool stages
   - package-ecosystem: docker
@@ -18,6 +20,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    commit-message:
+      prefix: build
 
   # image: keys in docker-compose.yaml (MySQL, PostgreSQL and Redis)
   - package-ecosystem: docker-compose
@@ -25,3 +29,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    commit-message:
+      prefix: build
+    ignore:
+      # Stay on the MySQL 9.7 LTS line. After 9.7, MySQL uses calendar
+      # versions (26.7, 26.10, ...) for both Innovation and LTS releases,
+      # so move to the next LTS by hand once Oracle names it.
+      - dependency-name: mysql
+        versions: [">= 10"]
