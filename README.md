@@ -103,6 +103,12 @@ Every site is served over HTTPS with HTTP/2, using the certificate from `./bin/s
 docker compose restart nginx
 ```
 
+The site configs and `nginx.conf` are copied into the nginx image, so after editing them, rebuild nginx:
+
+```bash
+docker compose up -d --build nginx
+```
+
 ## Everyday commands
 
 ```bash
