@@ -28,6 +28,10 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     npm install -g yarn && \
     npm cache clean --force
 
+# The image ships without a php.ini, so PHP would run on built-in defaults.
+# Use PHP's recommended development settings: report and log all errors.
+RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
 COPY xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 
 # --- PHP extensions, listed in PHP_EXTENSIONS in .env ---------------------- #
