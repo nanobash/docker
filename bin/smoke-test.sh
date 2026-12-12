@@ -85,7 +85,9 @@ cleanup() {
         echo "--- Container logs ---"
         compose logs --tail 40 || true
     fi
-    compose down -v --remove-orphans >/dev/null 2>&1 || true
+    # --rmi local removes the images this project built (php, nginx, redis);
+    # the shared mysql and postgres images and Docker's build cache stay.
+    compose down -v --rmi local --remove-orphans >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
 trap cleanup EXIT
