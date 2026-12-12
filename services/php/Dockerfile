@@ -5,7 +5,7 @@ FROM ghcr.io/symfony-cli/symfony-cli:v5 AS symfony-cli
 FROM node:26-trixie-slim AS node
 FROM axllent/mailpit:v1.35 AS mailpit
 
-FROM php:8.5-fpm
+FROM php:8.6-fpm
 
 LABEL org.opencontainers.image.authors="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
 LABEL org.opencontainers.image.description="PHP-FPM 8.5 with Composer, Symfony CLI, Node.js and the PHP extensions listed in .env"
