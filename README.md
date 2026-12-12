@@ -140,7 +140,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 
 ## Smoke test
 
-`bin/smoke-test.sh` builds and starts the stack in a separate Compose project (`nanobash-smoke`), checks it end to end and removes it again. It checks:
+`bin/smoke-test.sh` builds and starts the stack in a separate Compose project (`nanobash-smoke`), checks it end to end and removes it again, including the images it built. It checks:
 
 - HTTPS with the mkcert certificate, the redirect from HTTP and HTTP/2
 - PHP connecting to MySQL, PostgreSQL and Redis
