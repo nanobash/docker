@@ -163,3 +163,7 @@ Add `xdebug` to `PHP_EXTENSIONS` in `.env` and rebuild the `php` service. Xdebug
 ## Git inside the container
 
 Commits made inside `nanobash-php-1` use `GIT_USER_NAME` and `GIT_USER_EMAIL` from `.env`, so no personal identity is baked into the image.
+
+## License
+
+[MIT](LICENSE)
