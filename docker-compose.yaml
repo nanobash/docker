@@ -29,6 +29,14 @@ services:
             GIT_AUTHOR_EMAIL: ${GIT_USER_EMAIL:-}
             GIT_COMMITTER_NAME: ${GIT_USER_NAME:-}
             GIT_COMMITTER_EMAIL: ${GIT_USER_EMAIL:-}
+        healthcheck:
+            # Healthy once php-fpm accepts connections on its FastCGI port
+            test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
+            start_interval: 1s
         networks:
             - projectX
         restart: unless-stopped
@@ -44,7 +52,8 @@ services:
                 NGINX_SYMFONY: ${DOCKER_NGINX_SYMFONY:-symfony.conf}
             context: ./services/nginx
         depends_on:
-            - php
+            php:
+                condition: service_healthy
         networks:
             - projectX
         ports:
