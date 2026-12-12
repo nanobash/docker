@@ -138,7 +138,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 
 It needs `./bin/setup.sh` to have run, and ports 80, 443, 2222, 3306, 5432 and 6379 to be free, so stop your own stack first.
 
-[GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every push to `master`, on every pull request and weekly.
+[GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly.
 
 ## Xdebug
 

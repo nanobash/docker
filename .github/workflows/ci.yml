@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Every commit on every branch.
   push:
-    branches: [master]
+    branches: ["**"]
+  # Pull requests from forks; same-repository PRs are already covered by push.
   pull_request:
   # Weekly run catches breakage from upstream image and tool updates.
   schedule:
@@ -20,6 +22,8 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    # Skip PR runs from this repository: the push run already tests that commit.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
       - uses: actions/checkout@v7
 
