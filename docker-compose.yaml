@@ -12,104 +12,126 @@ services:
     app:
         build:
             args:
-                PHP_EXT_APCU: ${PHP_EXT_APCU}
-                PHP_EXT_BCMATH: ${PHP_EXT_BCMATH}
-                PHP_EXT_BZ2: ${PHP_EXT_BZ2}
-                PHP_EXT_CALENDAR: ${PHP_EXT_CALENDAR}
-                PHP_EXT_DBA: ${PHP_EXT_DBA}
-                PHP_EXT_EXIF: ${PHP_EXT_EXIF}
-                PHP_EXT_FILEINFO: ${PHP_EXT_FILEINFO}
-                PHP_EXT_GD: ${PHP_EXT_GD}
-                PHP_EXT_GETTEXT: ${PHP_EXT_GETTEXT}
-                PHP_EXT_GMP: ${PHP_EXT_GMP}
-                PHP_EXT_INTL: ${PHP_EXT_INTL}
-                PHP_EXT_LDAP: ${PHP_EXT_LDAP}
-                PHP_EXT_MYSQLI: ${PHP_EXT_MYSQLI}
-                PHP_EXT_PCNTL: ${PHP_EXT_PCNTL}
-                PHP_EXT_PDO_DBLIB: ${PHP_EXT_PDO_DBLIB}
-                PHP_EXT_PDO_MYSQL: ${PHP_EXT_PDO_MYSQL}
-                PHP_EXT_PDO_ODBC: ${PHP_EXT_PDO_ODBC}
-                PHP_EXT_PDO_PGSQL: ${PHP_EXT_PDO_PGSQL}
-                PHP_EXT_PGSQL: ${PHP_EXT_PGSQL}
-                PHP_EXT_REDIS: ${PHP_EXT_REDIS}
-                PHP_EXT_SHMOP: ${PHP_EXT_SHMOP}
-                PHP_EXT_SNMP: ${PHP_EXT_SNMP}
-                PHP_EXT_SOAP: ${PHP_EXT_SOAP}
-                PHP_EXT_SOCKETS: ${PHP_EXT_SOCKETS}
-                PHP_EXT_SYSCMSG: ${PHP_EXT_SYSCMSG}
-                PHP_EXT_SYSVSEM: ${PHP_EXT_SYSVSEM}
-                PHP_EXT_SYSVSHM: ${PHP_EXT_SYSVSHM}
-                PHP_EXT_TIDY: ${PHP_EXT_TIDY}
-                PHP_EXT_XDEBUG: ${PHP_EXT_XDEBUG}
-                PHP_EXT_XSL: ${PHP_EXT_XSL}
-                PHP_EXT_ZIP: ${PHP_EXT_ZIP}
+                PHP_EXT_APCU: ${PHP_EXT_APCU:-false}
+                PHP_EXT_BCMATH: ${PHP_EXT_BCMATH:-false}
+                PHP_EXT_BZ2: ${PHP_EXT_BZ2:-false}
+                PHP_EXT_CALENDAR: ${PHP_EXT_CALENDAR:-false}
+                PHP_EXT_DBA: ${PHP_EXT_DBA:-false}
+                PHP_EXT_EXIF: ${PHP_EXT_EXIF:-false}
+                PHP_EXT_GD: ${PHP_EXT_GD:-false}
+                PHP_EXT_GETTEXT: ${PHP_EXT_GETTEXT:-false}
+                PHP_EXT_GMP: ${PHP_EXT_GMP:-false}
+                PHP_EXT_INTL: ${PHP_EXT_INTL:-false}
+                PHP_EXT_LDAP: ${PHP_EXT_LDAP:-false}
+                PHP_EXT_MYSQLI: ${PHP_EXT_MYSQLI:-false}
+                PHP_EXT_PCNTL: ${PHP_EXT_PCNTL:-false}
+                PHP_EXT_PDO_DBLIB: ${PHP_EXT_PDO_DBLIB:-false}
+                PHP_EXT_PDO_MYSQL: ${PHP_EXT_PDO_MYSQL:-false}
+                PHP_EXT_PDO_ODBC: ${PHP_EXT_PDO_ODBC:-false}
+                PHP_EXT_PDO_PGSQL: ${PHP_EXT_PDO_PGSQL:-false}
+                PHP_EXT_PGSQL: ${PHP_EXT_PGSQL:-false}
+                PHP_EXT_REDIS: ${PHP_EXT_REDIS:-false}
+                PHP_EXT_SHMOP: ${PHP_EXT_SHMOP:-false}
+                PHP_EXT_SNMP: ${PHP_EXT_SNMP:-false}
+                PHP_EXT_SOAP: ${PHP_EXT_SOAP:-false}
+                PHP_EXT_SOCKETS: ${PHP_EXT_SOCKETS:-false}
+                PHP_EXT_SYSVMSG: ${PHP_EXT_SYSVMSG:-false}
+                PHP_EXT_SYSVSEM: ${PHP_EXT_SYSVSEM:-false}
+                PHP_EXT_SYSVSHM: ${PHP_EXT_SYSVSHM:-false}
+                PHP_EXT_TIDY: ${PHP_EXT_TIDY:-false}
+                PHP_EXT_XDEBUG: ${PHP_EXT_XDEBUG:-false}
+                PHP_EXT_XSL: ${PHP_EXT_XSL:-false}
+                PHP_EXT_ZIP: ${PHP_EXT_ZIP:-false}
             context: ./services/php
-        container_name: app
+        depends_on:
+            mysql:
+                condition: service_healthy
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        environment:
+            # Identity for git commits made inside the container (set in .env)
+            GIT_AUTHOR_NAME: ${GIT_USER_NAME:-}
+            GIT_AUTHOR_EMAIL: ${GIT_USER_EMAIL:-}
+            GIT_COMMITTER_NAME: ${GIT_USER_NAME:-}
+            GIT_COMMITTER_EMAIL: ${GIT_USER_EMAIL:-}
         networks:
             - projectX
         ports:
-            - "127.0.0.1:2222:22"
+            - "127.0.0.1:${DOCKER_SSH_PORT:-2222}:22"
+        restart: unless-stopped
         volumes:
-            - ${WEB_ROOT}:/var/www
+            - ${WEB_ROOT:-../webroot}:/var/www
         working_dir: /var/www
 
     nginx:
         build:
             args:
-                NGINX_DEFAULT: ${DOCKER_NGINX_DEFAULT}
-                NGINX_LARAVEL: ${DOCKER_NGINX_LARAVEL}
-                NGINX_SYMFONY: ${DOCKER_NGINX_SYMFONY}
+                NGINX_DEFAULT: ${DOCKER_NGINX_DEFAULT:-default.conf}
+                NGINX_LARAVEL: ${DOCKER_NGINX_LARAVEL:-laravel.conf}
+                NGINX_SYMFONY: ${DOCKER_NGINX_SYMFONY:-symfony.conf}
             context: ./services/nginx
-        container_name: nginx
         depends_on:
             - app
-            - mysql
-            - postgres
-            - redis
         networks:
             - projectX
         ports:
             - "${DOCKER_NGINX_HTTP_PORT:-80}:80"
             - "${DOCKER_NGINX_HTTPS_PORT:-443}:443"
+        restart: unless-stopped
         volumes:
-            - ${WEB_ROOT}:/var/www
+            - ${WEB_ROOT:-../webroot}:/var/www
             # Generated by ./bin/setup.sh, git-ignored, never baked into the image
             - ./services/nginx/certs:/etc/nginx/certs:ro
         working_dir: /var/www
 
     mysql:
-        container_name: mysql
         environment:
-            MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD:-root}
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
         image: mysql:9.7
         networks:
             - projectX
         ports:
-            - "${DOCKER_MYSQL_PORT:-3306}:3306"
-        restart: always
+            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3306}:3306"
+        restart: unless-stopped
         volumes:
             - "mysql:/var/lib/mysql"
 
     postgres:
-        container_name: postgres
         environment:
-            POSTGRES_USER: ${DOCKER_POSTGRES_USER}
-            POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD}
+            POSTGRES_USER: ${DOCKER_POSTGRES_USER:-postgres}
+            POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:-postgres}
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+            interval: 5s
+            timeout: 5s
+            retries: 20
         image: postgres:19
         networks:
             - projectX
         ports:
-            - "${DOCKER_POSTGRES_PORT:-5432}:5432"
-        restart: always
+            - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
+        restart: unless-stopped
         volumes:
             - "postgres:/var/lib/postgresql"
 
     redis:
         build:
             context: ./services/redis
-        container_name: redis
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
         networks:
             - projectX
         ports:
-            - "${DOCKER_REDIS_PORT:-6379}:6379"
-        restart: always
+            - "127.0.0.1:${DOCKER_REDIS_PORT:-6379}:6379"
+        restart: unless-stopped
