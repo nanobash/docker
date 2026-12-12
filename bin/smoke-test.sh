@@ -6,8 +6,8 @@
 # Usage:  ./bin/smoke-test.sh                    default PHP_EXTENSIONS from .env.example
 #         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
 #
-# Requires ./bin/setup.sh to have run (TLS certificate and SSH key), and ports
-# 80, 443, 2222, 3306, 5432 and 6379 to be free.
+# Requires ./bin/setup.sh to have run (TLS certificate), and ports 80, 443,
+# 3306, 5432 and 6379 to be free.
 
 set -euo pipefail
 
@@ -36,9 +36,8 @@ case "${1:-}" in
 esac
 [[ -n "$EXTENSIONS" ]] || { echo "Could not read extensions from .env.example" >&2; exit 2; }
 
-for file in services/nginx/certs/homeland.local.crt services/php/ssh/id_rsa; do
-    [[ -f "$ROOT/$file" ]] || { echo "Missing $file: run ./bin/setup.sh first" >&2; exit 2; }
-done
+[[ -f "$ROOT/services/nginx/certs/homeland.local.crt" ]] ||
+    { echo "Missing TLS certificate: run ./bin/setup.sh first" >&2; exit 2; }
 CA="$(mkcert -CAROOT)/rootCA.pem"
 
 # --- Isolated test setup --------------------------------------------------- #
@@ -126,13 +125,6 @@ for ext in $EXTENSIONS; do
 done
 count="$(wc -w <<< "$EXTENSIONS" | tr -d ' ')"
 if [[ -z "$missing" ]]; then pass "all $count PHP extensions loaded"; else fail "PHP extensions not loaded:$missing"; fi
-
-if ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
-       -i "$ROOT/services/php/ssh/id_rsa" -p 2222 root@127.0.0.1 true 2>/dev/null; then
-    pass "SSH login with the generated key"
-else
-    fail "SSH login on 127.0.0.1:2222"
-fi
 
 if [[ $FAILED -ne 0 ]]; then
     echo "Smoke test failed."

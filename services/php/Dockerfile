@@ -4,14 +4,11 @@ LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
 
 LABEL DESCRIPTION="Runs PHP version php:8.5-fpm preconfigured by .env variables"
 
-# --- Base packages, SSH server and supervisor ------------------------------ #
+# --- Base packages --------------------------------------------------------- #
 RUN set -x && \
     apt-get update && \
-    apt-get install -y --no-install-recommends \
-        git less libatomic1 openssh-server supervisor unzip && \
-    rm -rf /var/lib/apt/lists/* && \
-    mkdir -p /run/sshd /var/log/supervisor /root/.ssh && \
-    chmod 700 /root/.ssh
+    apt-get install -y --no-install-recommends git less libatomic1 unzip && \
+    rm -rf /var/lib/apt/lists/*
 
 # --- Tooling, copied from official images instead of curl | bash ----------- #
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
@@ -26,8 +23,6 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     npm cache clean --force
 
 COPY xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
-COPY --chmod=600 ssh/id_rsa.pub /root/.ssh/authorized_keys
-COPY supervisor/supervisor.conf /etc/supervisor/conf.d/supervisord.conf
 
 # --- PHP extensions, listed in PHP_EXTENSIONS in .env ---------------------- #
 # install-php-extensions pulls in each extension's system libraries and
@@ -42,6 +37,4 @@ RUN set -e; \
 RUN usermod -u 1000 www-data && \
     groupmod -g 1000 www-data
 
-CMD ["/usr/bin/supervisord"]
-
-EXPOSE 22 9000
+# CMD and EXPOSE come from the base image: php-fpm in the foreground on port 9000.
