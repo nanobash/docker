@@ -31,7 +31,17 @@ PHP extensions are chosen per project with a single line in `.env` and installed
 
    Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)).
 
-2. **Generate the local certificate**
+2. **Create the projects folder**
+
+   The default `WEB_ROOT` is `../webroot`, next to this repository. Create it with a first page for `homeland.local`:
+
+   ```bash
+   mkdir -p ../webroot/html && echo '<?php phpinfo();' > ../webroot/html/index.php
+   ```
+
+   See [Project layout](#project-layout) for where Laravel and Symfony projects go.
+
+3. **Generate the local certificate**
 
    ```bash
    ./bin/setup.sh
@@ -39,17 +49,19 @@ PHP extensions are chosen per project with a single line in `.env` and installed
 
    This creates a TLS certificate for `homeland.local` and `*.homeland.local`, signed by mkcert's local CA. It is git-ignored and stays on your machine.
 
-3. **Add the hostnames**
+4. **Add the hostnames**
 
    ```bash
    echo "127.0.0.1 homeland.local laravel.homeland.local symfony.homeland.local" | sudo tee -a /etc/hosts
    ```
 
-4. **Start the stack**
+5. **Start the stack**
 
    ```bash
    docker compose up -d --build
    ```
+
+   Open http://homeland.local. To serve the sites over HTTPS, see [HTTPS](#https).
 
 ## Project layout
 
@@ -100,7 +112,7 @@ docker compose up -d --build nginx
 ```bash
 docker compose exec php bash        # shell in the PHP container
 docker compose exec php composer install
-docker compose logs -f nginx        # follow a service's logs
+docker compose logs -f nginx        # follow requests and errors for all sites
 docker compose down                 # stop (data volumes are kept)
 docker compose build --pull         # rebuild with the latest patch releases
 ```
