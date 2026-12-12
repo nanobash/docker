@@ -1,4 +1,4 @@
-FROM nginx:1.30.4
+FROM nginx:1.30
 
 LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
 

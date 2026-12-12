@@ -1,8 +1,8 @@
-FROM redis:6.2
+FROM redis:8.12
 
 LABEL MAINTAINER="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
 
-LABEL DESCRIPTION="Redis service based on debian 11 (bullseye)"
+LABEL DESCRIPTION="Redis 8 key-value store"
 
 COPY redis.conf /usr/local/etc/redis/redis.conf
 
