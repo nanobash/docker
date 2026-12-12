@@ -14,10 +14,7 @@ COPY sites/${NGINX_DEFAULT} /etc/nginx/conf.d/${NGINX_DEFAULT}
 COPY sites/${NGINX_LARAVEL} /etc/nginx/conf.d/${NGINX_LARAVEL}
 COPY sites/${NGINX_SYMFONY} /etc/nginx/conf.d/${NGINX_SYMFONY}
 
-RUN set -x \
-    apt-get -f install && \
-    apt-get autoremove && \
-    apt-get clean all && \
+RUN set -x && \
     apt-get update && \
     apt-get install -y --no-install-recommends less && \
     rm -rf /var/lib/apt/lists/*

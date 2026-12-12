@@ -7,7 +7,6 @@ LABEL DESCRIPTION="Runs PHP version php:8.5-fpm preconfigured by .env variables"
 ARG PHP_EXT_BZ2=false
 ARG PHP_EXT_GD=false
 ARG PHP_EXT_GMP=false
-ARG PHP_EXT_IMAP=false
 ARG PHP_EXT_INTL=false
 ARG PHP_EXT_LDAP=false
 ARG PHP_EXT_PDO_DBLIB=false
@@ -18,10 +17,7 @@ ARG PHP_EXT_TIDY=false
 ARG PHP_EXT_XSL=false
 ARG PHP_EXT_ZIP=false
 
-RUN set -x \
-    apt-get -f install && \
-    apt-get autoremove && \
-    apt-get clean all && \
+RUN set -x && \
     apt-get update && \
     apt-get -y install libxml2-dev openssh-server supervisor && \
     mkdir -p /run/sshd && \
@@ -34,7 +30,6 @@ RUN set -x \
     get_lib ${PHP_EXT_BZ2} libbz2-dev && \
     get_lib ${PHP_EXT_GD} libpng-dev && \
     get_lib ${PHP_EXT_GMP} libgmp-dev && \
-    get_lib ${PHP_EXT_IMAP} libc-client-dev libkrb5-dev && \
     get_lib ${PHP_EXT_INTL} libicu-dev && \
     get_lib ${PHP_EXT_LDAP} libldb-dev libldap2-dev && \
     get_lib ${PHP_EXT_PDO_DBLIB} freetds-dev && \
@@ -85,17 +80,10 @@ RUN get_ext () { if [ $1 = true ]; then exts="$exts $2"; fi } && \
     get_ext ${PHP_EXT_GD} gd && \
     get_ext ${PHP_EXT_GETTEXT} gettext && \
     get_ext ${PHP_EXT_GMP} gmp && \
-    if [ $PHP_EXT_IMAP = true ]; then \
-        docker-php-ext-configure imap --with-kerberos --with-imap-ssl; \
-    fi && \
     get_ext ${PHP_EXT_INTL} intl && \
-    get_ext ${PHP_EXT_IMAP} imap && \
     get_ext ${PHP_EXT_LDAP} ldap && \
     get_ext ${PHP_EXT_MYSQLI} mysqli && \
     get_ext ${PHP_EXT_PCNTL} pcntl && \
-    if [ $PHP_EXT_PDO_DBLIB = true ]; then \
-        ln -s $(find / -iname libsybdb.a 2>/dev/null) /usr/lib; \
-    fi && \
     get_ext ${PHP_EXT_PDO_DBLIB} pdo_dblib && \
     get_ext ${PHP_EXT_PDO_MYSQL} pdo_mysql && \
     if [ $PHP_EXT_PDO_ODBC = true ]; then \
