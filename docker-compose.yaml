@@ -1,3 +1,5 @@
+name: nanobash
+
 networks:
     projectX:
         driver: bridge
@@ -9,7 +11,7 @@ volumes:
         driver: local
 
 services:
-    app:
+    php:
         build:
             args:
                 PHP_EXTENSIONS: ${PHP_EXTENSIONS:-bcmath exif gd intl pcntl pdo_mysql pdo_pgsql redis zip}
@@ -44,7 +46,7 @@ services:
                 NGINX_SYMFONY: ${DOCKER_NGINX_SYMFONY:-symfony.conf}
             context: ./services/nginx
         depends_on:
-            - app
+            - php
         networks:
             - projectX
         ports:
