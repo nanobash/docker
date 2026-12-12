@@ -15,12 +15,11 @@ updates:
     directories:
       - /services/php
       - /services/nginx
-      - /services/redis
     schedule:
       interval: weekly
       day: monday
 
-  # image: keys in docker-compose.yaml (MySQL and PostgreSQL)
+  # image: keys in docker-compose.yaml (MySQL, PostgreSQL and Redis)
   - package-ecosystem: docker-compose
     directory: /
     schedule:

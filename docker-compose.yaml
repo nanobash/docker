@@ -1,9 +1,5 @@
 name: nanobash
 
-networks:
-    projectX:
-        driver: bridge
-
 volumes:
     mysql:
         driver: local
@@ -37,8 +33,6 @@ services:
             retries: 20
             start_period: 30s
             start_interval: 1s
-        networks:
-            - projectX
         restart: unless-stopped
         volumes:
             - ${WEB_ROOT:-../webroot}:/var/www
@@ -54,8 +48,6 @@ services:
         depends_on:
             php:
                 condition: service_healthy
-        networks:
-            - projectX
         ports:
             - "${DOCKER_NGINX_HTTP_PORT:-80}:80"
             - "${DOCKER_NGINX_HTTPS_PORT:-443}:443"
@@ -76,8 +68,6 @@ services:
             retries: 20
             start_period: 30s
         image: mysql:9.7
-        networks:
-            - projectX
         ports:
             - "127.0.0.1:${DOCKER_MYSQL_PORT:-3306}:3306"
         restart: unless-stopped
@@ -94,8 +84,6 @@ services:
             timeout: 5s
             retries: 20
         image: postgres:19
-        networks:
-            - projectX
         ports:
             - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
         restart: unless-stopped
@@ -103,15 +91,12 @@ services:
             - "postgres:/var/lib/postgresql"
 
     redis:
-        build:
-            context: ./services/redis
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]
             interval: 5s
             timeout: 5s
             retries: 20
-        networks:
-            - projectX
+        image: redis:8.12
         ports:
             - "127.0.0.1:${DOCKER_REDIS_PORT:-6379}:6379"
         restart: unless-stopped
