@@ -3,6 +3,8 @@ networks:
         driver: bridge
 
 volumes:
+    mysql:
+        driver: local
     postgres:
         driver: local
 
@@ -20,7 +22,6 @@ services:
                 PHP_EXT_GD: ${PHP_EXT_GD}
                 PHP_EXT_GETTEXT: ${PHP_EXT_GETTEXT}
                 PHP_EXT_GMP: ${PHP_EXT_GMP}
-                PHP_EXT_IMAP: ${PHP_EXT_IMAP}
                 PHP_EXT_INTL: ${PHP_EXT_INTL}
                 PHP_EXT_LDAP: ${PHP_EXT_LDAP}
                 PHP_EXT_MYSQLI: ${PHP_EXT_MYSQLI}
@@ -86,6 +87,8 @@ services:
         ports:
             - "${DOCKER_MYSQL_PORT:-3306}:3306"
         restart: always
+        volumes:
+            - "mysql:/var/lib/mysql"
 
     postgres:
         container_name: postgres
