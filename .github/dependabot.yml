@@ -1,0 +1,28 @@
+# Dependabot opens a pull request when a newer version of an action or image
+# is available. CI tests every such pull request before it is merged.
+version: 2
+
+updates:
+  # Actions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  # FROM lines in the Dockerfiles, including the PHP image's tool stages
+  - package-ecosystem: docker
+    directories:
+      - /services/php
+      - /services/nginx
+      - /services/redis
+    schedule:
+      interval: weekly
+      day: monday
+
+  # image: keys in docker-compose.yaml (MySQL and PostgreSQL)
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
