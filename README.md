@@ -1,6 +1,6 @@
 # PHP development environment with Docker
 
-[![CI](https://github.com/nanobash/docker/actions/workflows/ci.yml/badge.svg)](https://github.com/nanobash/docker/actions/workflows/ci.yml)
+[![CI](https://github.com/nanobash/docker/actions/workflows/ci.yaml/badge.svg)](https://github.com/nanobash/docker/actions/workflows/ci.yaml)
 
 A Docker Compose stack for local PHP development, preconfigured for plain PHP, Laravel and Symfony projects, with HTTPS out of the box.
 
@@ -154,7 +154,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 
 It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432 and 16379), so your own stack can keep running.
 
-[GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly.
+[GitHub Actions](.github/workflows/ci.yaml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly. [Dependabot](.github/dependabot.yaml) checks weekly for new versions of the actions and images and opens a pull request for each, which CI then tests.
 
 ## Xdebug
 
