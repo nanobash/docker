@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+#
+# Builds and starts the whole stack in a separate Compose project, checks that
+# it works end to end, then removes it again. Used by CI; runs locally too.
+#
+# Usage:  ./bin/smoke-test.sh                    default PHP_EXTENSIONS from .env.example
+#         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
+#
+# Requires ./bin/setup.sh to have run (TLS certificate and SSH key), and ports
+# 80, 443, 2222, 3306, 5432 and 6379 to be free.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_EXAMPLE="$ROOT/.env.example"
+PROJECT="nanobash-smoke"
+HOST="homeland.local"
+
+# --- Which extensions to install ------------------------------------------- #
+default_extensions() {
+    sed -nE 's/^PHP_EXTENSIONS="(.*)"$/\1/p' "$ENV_EXAMPLE"
+}
+
+# Every name in the "Supported extensions" comment block of .env.example.
+all_extensions() {
+    sed -n '/^# Supported extensions:/,/^PHP_EXTENSIONS=/p' "$ENV_EXAMPLE" |
+        grep -v -e '^# Supported extensions:' -e '^PHP_EXTENSIONS=' |
+        sed -E 's/^#//; s/Enabled by default|Common, optional|Other//' |
+        tr -s ' \n' '  ' | sed -E 's/^ +| +$//g'
+}
+
+case "${1:-}" in
+    "")               EXTENSIONS="$(default_extensions)" ;;
+    --all-extensions) EXTENSIONS="$(all_extensions)" ;;
+    *)                echo "Unknown option: $1" >&2; exit 2 ;;
+esac
+[[ -n "$EXTENSIONS" ]] || { echo "Could not read extensions from .env.example" >&2; exit 2; }
+
+for file in services/nginx/certs/homeland.local.crt services/php/ssh/id_rsa; do
+    [[ -f "$ROOT/$file" ]] || { echo "Missing $file: run ./bin/setup.sh first" >&2; exit 2; }
+done
+CA="$(mkcert -CAROOT)/rootCA.pem"
+
+# --- Isolated test setup --------------------------------------------------- #
+WORK="$(mktemp -d)"
+mkdir -p "$WORK/webroot/html"
+
+cat > "$WORK/webroot/html/index.php" <<'PHP'
+<?php
+header('Content-Type: text/plain');
+$check = function (string $name, callable $probe) {
+    try { $result = $probe(); echo "ok   $name $result\n"; }
+    catch (Throwable $e) { echo "FAIL $name ", $e->getMessage(), "\n"; }
+};
+$check('php', fn () => PHP_VERSION);
+$check('mysql', fn () => (new PDO('mysql:host=mysql', 'root', 'root'))->query('select version()')->fetchColumn());
+$check('postgres', fn () => (new PDO('pgsql:host=postgres', 'postgres', 'postgres'))->query('show server_version')->fetchColumn());
+$check('redis', function () { $r = new Redis(); $r->connect('redis'); return $r->info()['redis_version']; });
+PHP
+
+cat > "$WORK/.env" <<EOF
+WEB_ROOT=$WORK/webroot
+DOCKER_NGINX_DEFAULT=ssl.default.conf
+DOCKER_NGINX_LARAVEL=ssl.laravel.conf
+DOCKER_NGINX_SYMFONY=ssl.symfony.conf
+PHP_EXTENSIONS="$EXTENSIONS"
+EOF
+
+compose() { docker compose --project-directory "$ROOT" -p "$PROJECT" --env-file "$WORK/.env" "$@"; }
+
+FAILED=0
+fail() { echo "  FAIL: $*"; FAILED=1; }
+pass() { echo "  ok:   $*"; }
+
+cleanup() {
+    status=$?
+    if [[ $status -ne 0 || $FAILED -ne 0 ]]; then
+        echo "--- Container logs ---"
+        compose logs --tail 40 || true
+    fi
+    compose down -v --remove-orphans >/dev/null 2>&1 || true
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+# --- Build and start ------------------------------------------------------- #
+echo "Extensions: $EXTENSIONS"
+echo "Building and starting the stack..."
+compose up -d --build --wait
+
+# --- Checks ---------------------------------------------------------------- #
+echo "Checks:"
+
+# php-fpm needs a moment after its container starts.
+body=""
+for _ in $(seq 1 30); do
+    body="$(curl -fsS --cacert "$CA" --resolve "$HOST:443:127.0.0.1" "https://$HOST/" 2>/dev/null)" && break
+    sleep 2
+done
+if [[ -z "$body" ]]; then
+    fail "no response from https://$HOST/"
+else
+    pass "HTTPS with the mkcert certificate"
+    while read -r state name version; do
+        if [[ "$state" == ok ]]; then pass "$name $version"; else fail "$name $version"; fi
+    done <<< "$body"
+fi
+
+redirect="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$HOST:80:127.0.0.1" "http://$HOST/")"
+if [[ "$redirect" == "301 https://$HOST/" ]]; then pass "HTTP redirects to HTTPS"; else fail "HTTP redirect: $redirect"; fi
+
+http_version="$(curl -s -o /dev/null -w '%{http_version}' --cacert "$CA" --resolve "$HOST:443:127.0.0.1" "https://$HOST/")"
+if [[ "$http_version" == 2 ]]; then pass "HTTP/2"; else fail "HTTP version: $http_version"; fi
+
+nginx_test="$(compose exec -T nginx nginx -t 2>&1)" || true
+if grep -q 'test is successful' <<< "$nginx_test" && ! grep -qi 'warn' <<< "$nginx_test"; then
+    pass "nginx config, no warnings"
+else
+    fail "nginx config: $nginx_test"
+fi
+
+modules="$(compose exec -T php php -m)"
+missing=""
+for ext in $EXTENSIONS; do
+    grep -qix "$ext" <<< "$modules" || missing="$missing $ext"
+done
+count="$(wc -w <<< "$EXTENSIONS" | tr -d ' ')"
+if [[ -z "$missing" ]]; then pass "all $count PHP extensions loaded"; else fail "PHP extensions not loaded:$missing"; fi
+
+if ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+       -i "$ROOT/services/php/ssh/id_rsa" -p 2222 root@127.0.0.1 true 2>/dev/null; then
+    pass "SSH login with the generated key"
+else
+    fail "SSH login on 127.0.0.1:2222"
+fi
+
+if [[ $FAILED -ne 0 ]]; then
+    echo "Smoke test failed."
+    exit 1
+fi
+echo "Smoke test passed."

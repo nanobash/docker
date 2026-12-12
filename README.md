@@ -1,5 +1,7 @@
 # PHP development environment with Docker
 
+[![CI](https://github.com/nanobash/docker/actions/workflows/ci.yml/badge.svg)](https://github.com/nanobash/docker/actions/workflows/ci.yml)
+
 A Docker Compose stack for local PHP development, preconfigured for plain PHP, Laravel and Symfony projects, with HTTPS out of the box.
 
 | Service | Container | Image | Purpose |
@@ -118,6 +120,25 @@ ssh -i services/php/ssh/id_rsa -p 2222 root@127.0.0.1
 | Redis | `redis:6379` | `127.0.0.1:6379` | no password |
 
 Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live in the named volumes `nanobash_mysql` and `nanobash_postgres` and survive `docker compose down`; `docker compose down -v` deletes them.
+
+## Smoke test
+
+`bin/smoke-test.sh` builds and starts the stack in a separate Compose project (`nanobash-smoke`), checks it end to end and removes it again. It checks:
+
+- HTTPS with the mkcert certificate, the redirect from HTTP and HTTP/2
+- PHP connecting to MySQL, PostgreSQL and Redis
+- the nginx configuration, with no warnings
+- every PHP extension in the list being loaded
+- SSH login with the generated key
+
+```bash
+./bin/smoke-test.sh                    # default PHP_EXTENSIONS
+./bin/smoke-test.sh --all-extensions   # every supported extension
+```
+
+It needs `./bin/setup.sh` to have run, and ports 80, 443, 2222, 3306, 5432 and 6379 to be free, so stop your own stack first.
+
+[GitHub Actions](.github/workflows/ci.yml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every push to `master`, on every pull request and weekly.
 
 ## Xdebug
 
