@@ -17,16 +17,17 @@ services:
                 GROUP_ID: ${GROUP_ID:-1000}
             context: ./services/php
         depends_on:
-            # MySQL and MariaDB start only when their profile is enabled
-            # (COMPOSE_PROFILES in .env). php waits for whichever one runs.
-            mysql:
+            # Each database starts only when its profile is enabled
+            # (COMPOSE_PROFILES in .env). php waits for the ones that run.
+            postgres:
                 condition: service_healthy
                 required: false
             mariadb:
                 condition: service_healthy
                 required: false
-            postgres:
+            mysql:
                 condition: service_healthy
+                required: false
             redis:
                 condition: service_healthy
             mailpit:
@@ -113,6 +114,7 @@ services:
         image: postgres:19
         ports:
             - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
+        profiles: ["postgres"]
         restart: unless-stopped
         volumes:
             - "postgres:/var/lib/postgresql"
