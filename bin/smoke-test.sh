@@ -7,7 +7,7 @@
 #         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
 #
 # Requires ./bin/setup.sh to have run (TLS certificate). The test stack runs
-# both MariaDB and MySQL and uses its own host ports (18080, 18443, 13306,
+# PostgreSQL, MariaDB and MySQL together and uses its own host ports (18080, 18443, 13306,
 # 13307, 15432, 16379, 18025, 11025), so it does not clash with your own stack
 # or anything else on the standard ports.
 
@@ -70,7 +70,7 @@ $check('mail()', fn () => mail('smoke@example.com', 'Smoke test', 'Hello from th
 PHP
 
 cat > "$WORK/.env" <<EOF
-COMPOSE_PROFILES=mariadb,mysql
+COMPOSE_PROFILES=postgres,mariadb,mysql
 WEB_ROOT=$WORK/webroot
 DOCKER_NGINX_HTTP_PORT=$HTTP_PORT
 DOCKER_NGINX_HTTPS_PORT=$HTTPS_PORT
