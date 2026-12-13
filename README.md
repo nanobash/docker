@@ -8,12 +8,13 @@ A Docker Compose stack for local PHP development, preconfigured for plain PHP, L
 |---|---|---|---|
 | `php` | `nanobash-php-1` | `php:8.5-fpm` | PHP-FPM with Composer, Symfony CLI, Node.js 26 and Yarn |
 | `nginx` | `nanobash-nginx-1` | `nginx:1.30` | Web server with virtual hosts for PHP, Laravel and Symfony |
-| `mysql` | `nanobash-mysql-1` | `mysql:9.7` | MySQL (LTS) |
+| `mysql` | `nanobash-mysql-1` | `mysql:9.7` | MySQL (LTS), started by default |
+| `mariadb` | `nanobash-mariadb-1` | `mariadb:12.3` | MariaDB (LTS), optional (see [MySQL or MariaDB](#mysql-or-mariadb)) |
 | `postgres` | `nanobash-postgres-1` | `postgres:19` | PostgreSQL |
 | `redis` | `nanobash-redis-1` | `redis:8.12` | Redis |
 | `mailpit` | `nanobash-mailpit-1` | `axllent/mailpit:v1.35` | Catches mail sent by your apps, with a web inbox |
 
-The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_default`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `postgres`, `redis`, `mailpit`).
+The Compose project is named `nanobash`, so containers, images, volumes and the network are prefixed with it: for example `nanobash-php-1`, `nanobash_mysql` and `nanobash_default`. `docker compose` commands and connections between services use the short service names (`php`, `mysql`, `mariadb`, `postgres`, `redis`, `mailpit`).
 
 PHP extensions are chosen per project with a single line in `.env` and installed with [install-php-extensions](https://github.com/mlocati/docker-php-extension-installer).
 
@@ -30,7 +31,7 @@ PHP extensions are chosen per project with a single line in `.env` and installed
    cp .env.example .env
    ```
 
-   Set `WEB_ROOT` to the folder holding your projects, and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)). On Linux, also set `USER_ID` and `GROUP_ID` to the output of `id -u` and `id -g` (see [File ownership](#file-ownership)).
+   Set `WEB_ROOT` to the folder holding your projects, choose MySQL or MariaDB with `COMPOSE_PROFILES` (see [MySQL or MariaDB](#mysql-or-mariadb)), and adjust `PHP_EXTENSIONS` if your project needs more than the defaults (see [PHP extensions](#php-extensions)). On Linux, also set `USER_ID` and `GROUP_ID` to the output of `id -u` and `id -g` (see [File ownership](#file-ownership)).
 
 2. **Create the projects folder**
 
@@ -138,19 +139,42 @@ PHPUnit, Composer and run configurations then execute in `nanobash-php-1`, and w
 | Service | From the `nanobash-php-1` container | From your machine | Default credentials |
 |---|---|---|---|
 | MySQL | `mysql:3306` | `127.0.0.1:3306` | `root` / `root` |
+| MariaDB | `mariadb:3306` | `127.0.0.1:3307` | `root` / `root` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5432` | `postgres` / `postgres` |
 | Redis | `redis:6379` | `127.0.0.1:6379` | no password |
-
 | Mailpit (SMTP) | `mailpit:1025` | `127.0.0.1:1025` | none |
 
-Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live in the named volumes `nanobash_mysql` and `nanobash_postgres` and survive `docker compose down`; `docker compose down -v` deletes them.
+Database ports are published on `127.0.0.1` only. MySQL, MariaDB and PostgreSQL data live in the named volumes `nanobash_mysql`, `nanobash_mariadb` and `nanobash_postgres` and survive `docker compose down`; `docker compose down -v` deletes them.
+
+## MySQL or MariaDB
+
+MySQL and MariaDB are [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/). `COMPOSE_PROFILES` in `.env` chooses which of them `docker compose up -d` starts; PostgreSQL, Redis and Mailpit always start.
+
+| `COMPOSE_PROFILES` | Starts |
+|---|---|
+| `mysql` (default) | MySQL |
+| `mariadb` | MariaDB |
+| `mysql,mariadb` | both (MariaDB is on port 3307, so they don't clash) |
+
+To pick one for a single run instead, pass `--profile`, which replaces the `.env` value:
+
+```bash
+docker compose --profile mariadb up -d     # the stack with MariaDB instead of MySQL
+docker compose up -d mariadb               # add MariaDB to a running stack
+```
+
+`php` waits for whichever of the two is running, and the PHP extension `pdo_mysql` works with both.
+
+Each server keeps its data in its own volume. MariaDB cannot read a MySQL 9 data directory, so moving a project from one to the other means a dump and import, not a volume swap.
+
+If your `.env` was created before this option existed, add `COMPOSE_PROFILES=mysql` to it, or MySQL will not start.
 
 ## Smoke test
 
 `bin/smoke-test.sh` builds and starts the stack in a separate Compose project (`nanobash-smoke`), checks it end to end and removes it again, including the images it built. It checks:
 
 - HTTPS with the mkcert certificate, the redirect from HTTP and HTTP/2
-- PHP connecting to MySQL, PostgreSQL and Redis
+- PHP connecting to MySQL, MariaDB, PostgreSQL and Redis
 - the Laravel and Symfony hosts routing requests through their front controller
 - PHP's `mail()` arriving in Mailpit
 - the nginx configuration, with no warnings
@@ -162,7 +186,7 @@ Database ports are published on `127.0.0.1` only. MySQL and PostgreSQL data live
 ./bin/smoke-test.sh --all-extensions   # every supported extension
 ```
 
-It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 15432, 16379, 18025 and 11025), so your own stack can keep running.
+It needs `./bin/setup.sh` to have run. The test stack uses its own host ports (18080, 18443, 13306, 13307, 15432, 16379, 18025 and 11025), so your own stack can keep running.
 
 [GitHub Actions](.github/workflows/ci.yaml) validates the Compose file, runs ShellCheck and runs the smoke test with both extension sets on every commit to every branch, on pull requests from forks and weekly. [Dependabot](.github/dependabot.yaml) checks weekly for new versions of the actions and images and opens a pull request for each, which CI then tests.
 

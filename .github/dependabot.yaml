@@ -23,7 +23,7 @@ updates:
     commit-message:
       prefix: build
 
-  # image: keys in docker-compose.yaml (MySQL, PostgreSQL and Redis)
+  # image: keys in docker-compose.yaml (MySQL, MariaDB, PostgreSQL, Redis and Mailpit)
   - package-ecosystem: docker-compose
     directory: /
     schedule:
@@ -37,3 +37,8 @@ updates:
       # so move to the next LTS by hand once Oracle names it.
       - dependency-name: mysql
         versions: [">= 10"]
+      # Stay on the MariaDB 12.3 LTS line. Starting with 12.3, the .3 release
+      # of each major version is LTS and the others are rolling releases, so
+      # move to the next LTS by hand once it is out.
+      - dependency-name: mariadb
+        versions: [">= 12.4"]
