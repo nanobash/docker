@@ -3,6 +3,8 @@ name: nanobash
 volumes:
     mysql:
         driver: local
+    mariadb:
+        driver: local
     postgres:
         driver: local
 
@@ -15,8 +17,14 @@ services:
                 GROUP_ID: ${GROUP_ID:-1000}
             context: ./services/php
         depends_on:
+            # MySQL and MariaDB start only when their profile is enabled
+            # (COMPOSE_PROFILES in .env). php waits for whichever one runs.
             mysql:
                 condition: service_healthy
+                required: false
+            mariadb:
+                condition: service_healthy
+                required: false
             postgres:
                 condition: service_healthy
             redis:
@@ -69,10 +77,29 @@ services:
             start_period: 30s
         image: mysql:9.7
         ports:
-            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3306}:3306"
+            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3307}:3306"
+        profiles: ["mysql"]
         restart: unless-stopped
         volumes:
             - "mysql:/var/lib/mysql"
+
+    mariadb:
+        environment:
+            MARIADB_ROOT_PASSWORD: ${DOCKER_MARIADB_ROOT_PASSWORD:-root}
+        healthcheck:
+            # Script shipped in the official image
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
+        image: mariadb:12.3
+        ports:
+            - "127.0.0.1:${DOCKER_MARIADB_PORT:-3306}:3306"
+        profiles: ["mariadb"]
+        restart: unless-stopped
+        volumes:
+            - "mariadb:/var/lib/mysql"
 
     postgres:
         environment:
