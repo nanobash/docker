@@ -77,7 +77,7 @@ services:
             start_period: 30s
         image: mysql:9.7
         ports:
-            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3306}:3306"
+            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3307}:3306"
         profiles: ["mysql"]
         restart: unless-stopped
         volumes:
@@ -95,7 +95,7 @@ services:
             start_period: 30s
         image: mariadb:12.3
         ports:
-            - "127.0.0.1:${DOCKER_MARIADB_PORT:-3307}:3306"
+            - "127.0.0.1:${DOCKER_MARIADB_PORT:-3306}:3306"
         profiles: ["mariadb"]
         restart: unless-stopped
         volumes:

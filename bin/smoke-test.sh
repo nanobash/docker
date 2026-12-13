@@ -7,7 +7,7 @@
 #         ./bin/smoke-test.sh --all-extensions   every extension listed in .env.example
 #
 # Requires ./bin/setup.sh to have run (TLS certificate). The test stack runs
-# both MySQL and MariaDB and uses its own host ports (18080, 18443, 13306,
+# both MariaDB and MySQL and uses its own host ports (18080, 18443, 13306,
 # 13307, 15432, 16379, 18025, 11025), so it does not clash with your own stack
 # or anything else on the standard ports.
 
@@ -62,20 +62,20 @@ $check = function (string $name, callable $probe) {
     catch (Throwable $e) { echo "FAIL $name ", $e->getMessage(), "\n"; }
 };
 $check('php', fn () => PHP_VERSION);
-$check('mysql', fn () => (new PDO('mysql:host=mysql', 'root', 'root'))->query('select version()')->fetchColumn());
 $check('mariadb', fn () => (new PDO('mysql:host=mariadb', 'root', 'root'))->query('select version()')->fetchColumn());
+$check('mysql', fn () => (new PDO('mysql:host=mysql', 'root', 'root'))->query('select version()')->fetchColumn());
 $check('postgres', fn () => (new PDO('pgsql:host=postgres', 'postgres', 'postgres'))->query('show server_version')->fetchColumn());
 $check('redis', function () { $r = new Redis(); $r->connect('redis'); return $r->info()['redis_version']; });
 $check('mail()', fn () => mail('smoke@example.com', 'Smoke test', 'Hello from the smoke test') ? 'accepted' : throw new RuntimeException('mail() returned false'));
 PHP
 
 cat > "$WORK/.env" <<EOF
-COMPOSE_PROFILES=mysql,mariadb
+COMPOSE_PROFILES=mariadb,mysql
 WEB_ROOT=$WORK/webroot
 DOCKER_NGINX_HTTP_PORT=$HTTP_PORT
 DOCKER_NGINX_HTTPS_PORT=$HTTPS_PORT
-DOCKER_MYSQL_PORT=13306
-DOCKER_MARIADB_PORT=13307
+DOCKER_MARIADB_PORT=13306
+DOCKER_MYSQL_PORT=13307
 DOCKER_POSTGRES_PORT=15432
 DOCKER_REDIS_PORT=16379
 DOCKER_MAILPIT_UI_PORT=$MAILPIT_UI_PORT
