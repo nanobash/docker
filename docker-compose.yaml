@@ -1,11 +1,11 @@
 name: nanobash
 
 volumes:
-    mysql:
+    postgres:
         driver: local
     mariadb:
         driver: local
-    postgres:
+    mysql:
         driver: local
 
 services:
@@ -67,22 +67,22 @@ services:
             - ./services/nginx/certs:/etc/nginx/certs:ro
         working_dir: /var/www
 
-    mysql:
+    postgres:
         environment:
-            MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD:-root}
+            POSTGRES_USER: ${DOCKER_POSTGRES_USER:-postgres}
+            POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:-postgres}
         healthcheck:
-            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+            test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
             interval: 5s
             timeout: 5s
             retries: 20
-            start_period: 30s
-        image: mysql:9.7
+        image: postgres:19
         ports:
-            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3307}:3306"
-        profiles: ["mysql"]
+            - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
+        profiles: ["postgres"]
         restart: unless-stopped
         volumes:
-            - "mysql:/var/lib/mysql"
+            - "postgres:/var/lib/postgresql"
 
     mariadb:
         environment:
@@ -102,22 +102,22 @@ services:
         volumes:
             - "mariadb:/var/lib/mysql"
 
-    postgres:
+    mysql:
         environment:
-            POSTGRES_USER: ${DOCKER_POSTGRES_USER:-postgres}
-            POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:-postgres}
+            MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD:-root}
         healthcheck:
-            test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
             interval: 5s
             timeout: 5s
             retries: 20
-        image: postgres:19
+            start_period: 30s
+        image: mysql:9.7
         ports:
-            - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
-        profiles: ["postgres"]
+            - "127.0.0.1:${DOCKER_MYSQL_PORT:-3307}:3306"
+        profiles: ["mysql"]
         restart: unless-stopped
         volumes:
-            - "postgres:/var/lib/postgresql"
+            - "mysql:/var/lib/mysql"
 
     redis:
         healthcheck:
