@@ -1,4 +1,4 @@
-FROM nginx:1.30
+FROM nginx:1.31
 
 LABEL org.opencontainers.image.authors="Tornike Nanobashvili <tnanobashvili92@gmail.com>"
 LABEL org.opencontainers.image.description="Nginx web server with virtual hosts for plain PHP, Laravel and Symfony"
